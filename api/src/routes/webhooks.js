@@ -2,7 +2,7 @@ import { Router } from 'express';
 import crypto from 'node:crypto';
 import { query } from '../db/pool.js';
 import { asyncHandler, conflict, notFound } from '../lib/errors.js';
-import { webhookSchema } from '../lib/schemas.js';
+import { webhookSchema, webhookUpdateSchema } from '../lib/schemas.js';
 import { EVENTS } from '../services/webhooks.js';
 
 // Outbound webhook management (managers only, see app.js).
@@ -45,7 +45,7 @@ router.post(
 router.patch(
   '/:id',
   asyncHandler(async (req, res) => {
-    const data = webhookSchema.partial().parse(req.body);
+    const data = webhookUpdateSchema.parse(req.body);
     const { rows } = await query(
       `UPDATE webhook_subscriptions
           SET name = COALESCE($2, name), url = COALESCE($3, url),

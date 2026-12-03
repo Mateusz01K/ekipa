@@ -138,7 +138,7 @@ cd api && npm test
 ```
 
 The tests cover holidays (Easter, Corpus Christi, Christmas Eve since 2025), working-day counting, leave
-rules (balance, on-demand limit, New Year), HMAC signatures and retry delays.
+rules (balance, on-demand limit, New Year), zod schemas, HMAC signatures and retry delays.
 
 ## API (summary)
 

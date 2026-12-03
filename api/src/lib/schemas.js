@@ -15,16 +15,24 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-export const employeeSchema = z.object({
+// Fields without defaults. In zod 4 .default() also fills optional fields,
+// so the edit (PATCH) schema has to be built from the version without defaults.
+// Otherwise deactivating an employee would reset their role and leave balance.
+const employeeFields = z.object({
   email: z.string().email(),
   full_name: z.string().min(2).max(100),
   position: z.string().max(100).optional(),
-  role: z.enum(['employee', 'manager']).default('employee'),
-  annual_leave_days: z.number().int().min(0).max(40).default(26),
+  role: z.enum(['employee', 'manager']),
+  annual_leave_days: z.number().int().min(0).max(40),
+});
+
+export const employeeSchema = employeeFields.extend({
+  role: employeeFields.shape.role.default('employee'),
+  annual_leave_days: employeeFields.shape.annual_leave_days.default(26),
   password: z.string().min(8, 'Hasło musi mieć co najmniej 8 znaków'),
 });
 
-export const employeeUpdateSchema = employeeSchema.omit({ password: true }).partial().extend({
+export const employeeUpdateSchema = employeeFields.partial().extend({
   active: z.boolean().optional(),
 });
 
@@ -58,12 +66,15 @@ export const shiftSchema = z
     path: ['end_time'],
   });
 
-export const webhookSchema = z.object({
+const webhookFields = z.object({
   name: z.string().min(1).max(100),
   url: z.string().url().refine((u) => /^https?:\/\//.test(u), 'Adres musi zaczynać się od http(s)://'),
   events: z.array(z.enum(['*', ...EVENTS])).min(1),
-  active: z.boolean().default(true),
+  active: z.boolean(),
 });
+
+export const webhookSchema = webhookFields.extend({ active: z.boolean().default(true) });
+export const webhookUpdateSchema = webhookFields.partial();
 
 export const inboundSickLeaveSchema = z.object({
   email: z.string().email(),
