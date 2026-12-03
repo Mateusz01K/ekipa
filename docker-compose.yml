@@ -1,0 +1,55 @@
+# Everything with one command: docker compose up --build
+# App: http://localhost:8080   Test webhook receiver: http://localhost:4000
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ekipa
+      POSTGRES_USER: ekipa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ekipa}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432" # for a DB client and for running the API locally (npm run dev)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ekipa -d ekipa"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgres://ekipa:${POSTGRES_PASSWORD:-ekipa}@db:5432/ekipa
+      JWT_SECRET: ${JWT_SECRET:-zmien-mnie-na-produkcji}
+      INBOUND_WEBHOOK_SECRET: ${INBOUND_WEBHOOK_SECRET:-dev-inbound-secret}
+      DIGEST_HOUR: ${DIGEST_HOUR:-7}
+      TZ: Europe/Warsaw
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # Test webhook receiver: prints what arrived and checks the signature.
+  # In the app, add a webhook with the URL http://receiver:4000/hook
+  receiver:
+    image: node:20-alpine
+    command: node /app/server.mjs
+    volumes:
+      - ./tools/webhook-receiver:/app:ro
+    environment:
+      WEBHOOK_SECRET: ${RECEIVER_WEBHOOK_SECRET:-}
+    ports:
+      - "4000:4000"
+
+volumes:
+  db-data:
